@@ -1,0 +1,562 @@
+
+<style>
+  :root { --tab-active: var(--color-background-primary); }
+  .ann-wrap { font-family: var(--font-sans); padding: 1rem 0; }
+  .tab-bar { display: flex; gap: 4px; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab-btn { padding: 8px 14px; font-size: 13px; border: none; background: transparent; cursor: pointer; color: var(--color-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .2s; border-radius: 4px 4px 0 0; }
+  .tab-btn.active { color: var(--color-text-primary); border-bottom-color: var(--color-text-primary); font-weight: 500; }
+  .tab-btn:hover:not(.active) { background: var(--color-background-secondary); }
+  .panel { display: none; } .panel.active { display: block; }
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .col { flex: 1; min-width: 200px; }
+  label { font-size: 13px; color: var(--color-text-secondary); display: block; margin-bottom: 4px; }
+  .val-badge { font-size: 13px; font-weight: 500; color: var(--color-text-primary); min-width: 40px; text-align: right; }
+  .step-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .step-row:last-child { border-bottom: none; }
+  .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; flex-shrink: 0; color: var(--color-text-secondary); }
+  .step-content { flex: 1; }
+  .step-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 2px; }
+  .step-desc { font-size: 13px; color: var(--color-text-secondary); line-height: 1.5; }
+  .math-box { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px; font-family: var(--font-mono); font-size: 13px; color: var(--color-text-primary); margin: 8px 0; }
+  .fn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .fn-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px; cursor: pointer; transition: all .2s; }
+  .fn-card:hover { border-color: var(--color-border-primary); background: var(--color-background-secondary); }
+  .fn-card.sel { border-color: #534AB7; border-width: 1.5px; }
+  .fn-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 2px; }
+  .fn-formula { font-size: 11px; font-family: var(--font-mono); color: var(--color-text-secondary); }
+  .opt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .opt-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px; cursor: pointer; transition: all .2s; }
+  .opt-card:hover { background: var(--color-background-secondary); }
+  .opt-card.sel { border-color: #1D9E75; border-width: 1.5px; }
+  .opt-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .opt-tag { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; }
+  .badge-purple { background: #EEEDFE; color: #3C3489; }
+  .badge-teal   { background: #E1F5EE; color: #085041; }
+  .badge-amber  { background: #FAEEDA; color: #633806; }
+  .badge-coral  { background: #FAECE7; color: #712B13; }
+  .badge-blue   { background: #E6F1FB; color: #0C447C; }
+  @media (prefers-color-scheme: dark) {
+    .badge-purple { background: #3C3489; color: #CECBF6; }
+    .badge-teal   { background: #085041; color: #9FE1CB; }
+    .badge-amber  { background: #633806; color: #FAC775; }
+    .badge-coral  { background: #712B13; color: #F5C4B3; }
+    .badge-blue   { background: #0C447C; color: #B5D4F4; }
+  }
+  .info-block { border-left: 2px solid #534AB7; padding: 8px 12px; background: var(--color-background-secondary); border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0; font-size: 13px; color: var(--color-text-secondary); line-height: 1.5; margin: 8px 0; }
+  canvas.fn-canvas { width: 100%; height: 120px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-secondary); display: block; }
+  canvas.opt-canvas { width: 100%; height: 160px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); display: block; }
+  .nn-canvas-wrap { position: relative; }
+  .highlight-anim { animation: pulse 1s ease-in-out; }
+  @keyframes pulse { 0%{opacity:.4} 50%{opacity:1} 100%{opacity:.4} }
+  .run-btn { padding: 8px 18px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--color-text-primary); transition: all .15s; }
+  .run-btn:hover { background: var(--color-background-secondary); }
+  .run-btn.primary { background: #534AB7; border-color: #534AB7; color: #fff; }
+  .run-btn.primary:hover { background: #3C3489; }
+  .output-val { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .loss-val { font-size: 18px; font-weight: 500; }
+  .compare-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .compare-table th { padding: 8px 10px; text-align: left; color: var(--color-text-secondary); font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .compare-table td { padding: 8px 10px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); vertical-align: top; }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .tag-row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .link-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .link-pill { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 99px; border: 0.5px solid var(--color-border-tertiary); font-size: 12px; color: var(--color-text-secondary); text-decoration: none; cursor: pointer; transition: all .15s; background: var(--color-background-primary); }
+  .link-pill:hover { border-color: var(--color-border-primary); color: var(--color-text-primary); background: var(--color-background-secondary); }
+  .section-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-tertiary); margin: 1.25rem 0 .5rem; }
+</style>
+
+<div class="ann-wrap">
+<h2 class="sr-only">Interactive ANN Teaching Tool — Forward Propagation, Backpropagation, Activation Functions, and Optimizers</h2>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('fp')">Forward propagation</button>
+  <button class="tab-btn" onclick="switchTab('bp')">Backpropagation</button>
+  <button class="tab-btn" onclick="switchTab('af')">Activation functions</button>
+  <button class="tab-btn" onclick="switchTab('op')">Optimizers</button>
+  <button class="tab-btn" onclick="switchTab('res')">Animation links</button>
+</div>
+
+<!-- ========== FORWARD PROPAGATION ========== -->
+<div class="panel active" id="panel-fp">
+  <div class="card">
+    <div style="font-size:14px;font-weight:500;margin-bottom:4px;">How a signal travels forward through the network</div>
+    <div style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;">Each layer computes a weighted sum of its inputs, adds a bias, then applies an activation function. The result becomes the input to the next layer.</div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:12px;">Live forward pass — adjust inputs and weights</div>
+    <div class="row">
+      <div class="col">
+        <label>Input x₁ <span class="val-badge" id="x1v">0.8</span></label>
+        <input type="range" min="-2" max="2" step="0.1" value="0.8" oninput="fpUpdate()">
+        <label style="margin-top:10px">Input x₂ <span class="val-badge" id="x2v">0.5</span></label>
+        <input type="range" min="-2" max="2" step="0.1" value="0.5" oninput="fpUpdate()">
+      </div>
+      <div class="col">
+        <label>Weight w₁ <span class="val-badge" id="w1v">0.6</span></label>
+        <input type="range" min="-2" max="2" step="0.1" value="0.6" oninput="fpUpdate()">
+        <label style="margin-top:10px">Weight w₂ <span class="val-badge" id="w2v">-0.4</span></label>
+        <input type="range" min="-2" max="2" step="0.1" value="-0.4" oninput="fpUpdate()">
+      </div>
+      <div class="col">
+        <label>Bias b <span class="val-badge" id="bv">0.1</span></label>
+        <input type="range" min="-1" max="1" step="0.05" value="0.1" oninput="fpUpdate()">
+        <label style="margin-top:10px">Activation</label>
+        <select id="fp-act" onchange="fpUpdate()" style="width:100%;margin-top:4px;">
+          <option value="sigmoid">Sigmoid</option>
+          <option value="relu">ReLU</option>
+          <option value="tanh">Tanh</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:16px;">
+      <div class="math-box" id="fp-math">z = (0.6)(0.8) + (-0.4)(0.5) + 0.1 = <b>0.38</b> → σ(z) = <b>0.594</b></div>
+    </div>
+    <div style="display:flex;gap:24px;margin-top:12px;align-items:center;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:12px;color:var(--color-text-secondary);">Weighted sum z</div>
+        <div class="output-val" id="fp-z">0.38</div>
+      </div>
+      <div style="font-size:20px;color:var(--color-text-tertiary);">→</div>
+      <div>
+        <div style="font-size:12px;color:var(--color-text-secondary);">Output a = f(z)</div>
+        <div class="output-val" id="fp-a">0.594</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:10px;">Steps in a forward pass</div>
+    <div class="step-row"><div class="step-num">1</div><div class="step-content"><div class="step-title">Receive inputs</div><div class="step-desc">Each neuron receives outputs from the previous layer (or raw features for layer 1).</div></div></div>
+    <div class="step-row"><div class="step-num">2</div><div class="step-content"><div class="step-title">Compute weighted sum</div><div class="step-desc">z = w₁x₁ + w₂x₂ + … + b — a linear combination of inputs weighted by learned parameters.</div></div></div>
+    <div class="step-row"><div class="step-num">3</div><div class="step-content"><div class="step-title">Apply activation</div><div class="step-desc">a = f(z) — introduces non-linearity. Without this, the whole network collapses to a single linear function.</div></div></div>
+    <div class="step-row"><div class="step-num">4</div><div class="step-content"><div class="step-title">Pass to next layer</div><div class="step-desc">The output a becomes input to the next layer until we reach the final prediction.</div></div></div>
+  </div>
+</div>
+
+<!-- ========== BACKPROPAGATION ========== -->
+<div class="panel" id="panel-bp">
+  <div class="card">
+    <div style="font-size:14px;font-weight:500;margin-bottom:4px;">How the network learns from its mistakes</div>
+    <div style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;">Backprop computes how much each weight contributed to the error, using the chain rule to propagate gradients backward from the loss to every parameter.</div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:12px;">Live error & gradient calculator</div>
+    <div class="row">
+      <div class="col">
+        <label>Prediction ŷ <span class="val-badge" id="yhatv">0.7</span></label>
+        <input type="range" min="0" max="1" step="0.01" value="0.7" oninput="bpUpdate()">
+      </div>
+      <div class="col">
+        <label>True label y <span class="val-badge" id="ytruev">1.0</span></label>
+        <input type="range" min="0" max="1" step="0.01" value="1.0" oninput="bpUpdate()">
+      </div>
+      <div class="col">
+        <label>Learning rate η <span class="val-badge" id="lrv">0.10</span></label>
+        <input type="range" min="0.01" max="1" step="0.01" value="0.1" oninput="bpUpdate()">
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px;">
+      <div style="flex:1;min-width:120px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;">
+        <div style="font-size:11px;color:var(--color-text-secondary);">MSE Loss</div>
+        <div class="loss-val" id="bp-mse" style="color:#E24B4A;">0.0450</div>
+      </div>
+      <div style="flex:1;min-width:120px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;">
+        <div style="font-size:11px;color:var(--color-text-secondary);">∂L/∂ŷ (gradient)</div>
+        <div class="loss-val" id="bp-grad" style="color:#534AB7;">-0.300</div>
+      </div>
+      <div style="flex:1;min-width:120px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;">
+        <div style="font-size:11px;color:var(--color-text-secondary);">Weight update Δw</div>
+        <div class="loss-val" id="bp-dw" style="color:#1D9E75;">+0.0300</div>
+      </div>
+    </div>
+    <div class="math-box" id="bp-math" style="margin-top:12px;font-size:12px;">
+      L = ½(ŷ - y)² = 0.0450 &nbsp;|&nbsp; ∂L/∂ŷ = (ŷ - y) = -0.300 &nbsp;|&nbsp; Δw = -η·∂L/∂w = +0.0300
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:10px;">The chain rule — step by step</div>
+    <div class="step-row"><div class="step-num">1</div><div class="step-content"><div class="step-title">Compute loss</div><div class="step-desc">L = ½(ŷ − y)² — MSE. Measures how wrong the prediction is.</div></div></div>
+    <div class="step-row"><div class="step-num">2</div><div class="step-content"><div class="step-title">Output layer gradient</div><div class="step-desc">∂L/∂ŷ = (ŷ − y). How much does the loss change if ŷ increases by a tiny bit?</div></div></div>
+    <div class="step-row"><div class="step-num">3</div><div class="step-content"><div class="step-title">Chain rule through activation</div><div class="step-desc">∂L/∂z = ∂L/∂a · ∂a/∂z — multiply the upstream gradient by the derivative of the activation function.</div></div></div>
+    <div class="step-row"><div class="step-num">4</div><div class="step-content"><div class="step-title">Gradient w.r.t. weights</div><div class="step-desc">∂L/∂w = ∂L/∂z · x — the gradient times the input that produced the output.</div></div></div>
+    <div class="step-row"><div class="step-num">5</div><div class="step-content"><div class="step-title">Update weights</div><div class="step-desc">w ← w − η·∂L/∂w — move weights in the direction that reduces loss.</div></div></div>
+  </div>
+
+  <div class="info-block">
+    <b>Vanishing gradient problem:</b> if ∂a/∂z is very small (e.g. in the flat tails of sigmoid), gradients shrink exponentially as they travel back through many layers — early layers barely learn. ReLU helps because its gradient is 1 for positive values.
+  </div>
+</div>
+
+<!-- ========== ACTIVATION FUNCTIONS ========== -->
+<div class="panel" id="panel-af">
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:10px;">Choose an activation function</div>
+    <div class="fn-grid" id="fn-grid">
+      <div class="fn-card sel" onclick="selectFn('sigmoid',this)"><div class="fn-name">Sigmoid</div><div class="fn-formula">σ(z) = 1/(1+e⁻ᶻ)</div></div>
+      <div class="fn-card" onclick="selectFn('tanh',this)"><div class="fn-name">Tanh</div><div class="fn-formula">tanh(z) = (eᶻ-e⁻ᶻ)/(eᶻ+e⁻ᶻ)</div></div>
+      <div class="fn-card" onclick="selectFn('relu',this)"><div class="fn-name">ReLU</div><div class="fn-formula">max(0, z)</div></div>
+      <div class="fn-card" onclick="selectFn('leaky',this)"><div class="fn-name">Leaky ReLU</div><div class="fn-formula">max(0.01z, z)</div></div>
+      <div class="fn-card" onclick="selectFn('elu',this)"><div class="fn-name">ELU</div><div class="fn-formula">z≥0: z; z&lt;0: α(eᶻ-1)</div></div>
+      <div class="fn-card" onclick="selectFn('softmax',this)"><div class="fn-name">Softmax</div><div class="fn-formula">eᶻⁱ / Σeᶻʲ</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <div class="col" style="min-width:180px;">
+        <canvas class="fn-canvas" id="fn-canvas" height="120"></canvas>
+      </div>
+      <div class="col">
+        <div id="fn-info" style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;"></div>
+        <div id="fn-props" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;"></div>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <label>Input z <span class="val-badge" id="fn-zv">0.0</span></label>
+      <input type="range" min="-5" max="5" step="0.1" value="0" oninput="fnSlider(this.value)">
+      <div class="math-box" id="fn-result" style="margin-top:8px;">f(0.0) = 0.500</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== OPTIMIZERS ========== -->
+<div class="panel" id="panel-op">
+  <div class="card">
+    <div style="font-size:14px;font-weight:500;margin-bottom:4px;">Optimizer comparison — how weights get updated</div>
+    <div style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;">Each optimizer uses gradients differently to navigate the loss landscape. Select one below to visualize its path and see a live demo.</div>
+  </div>
+
+  <div class="opt-grid" id="opt-grid">
+    <div class="opt-card sel" onclick="selectOpt('sgd',this)"><div class="opt-name">SGD</div><div class="opt-tag">Stochastic Gradient Descent</div></div>
+    <div class="opt-card" onclick="selectOpt('momentum',this)"><div class="opt-name">Momentum</div><div class="opt-tag">SGD + velocity</div></div>
+    <div class="opt-card" onclick="selectOpt('rmsprop',this)"><div class="opt-name">RMSProp</div><div class="opt-tag">Adaptive learning rate</div></div>
+    <div class="opt-card" onclick="selectOpt('adam',this)"><div class="opt-name">Adam</div><div class="opt-tag">Momentum + RMSProp</div></div>
+    <div class="opt-card" onclick="selectOpt('adagrad',this)"><div class="opt-name">AdaGrad</div><div class="opt-tag">Sum of squared grads</div></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="align-items:flex-start;">
+      <div class="col" style="min-width:180px;">
+        <canvas class="opt-canvas" id="opt-canvas" height="160"></canvas>
+        <button class="run-btn primary" style="width:100%;margin-top:8px;" onclick="runOpt()">Run optimizer ↗</button>
+      </div>
+      <div class="col">
+        <div id="opt-info" style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;"></div>
+        <div id="opt-update" class="math-box" style="font-size:12px;margin-top:10px;"></div>
+        <div id="opt-props" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;"></div>
+      </div>
+    </div>
+    <div style="margin-top:14px;">
+      <div class="section-label">Hyperparameter</div>
+      <div class="row">
+        <div class="col">
+          <label>Learning rate η <span class="val-badge" id="opt-lrv">0.10</span></label>
+          <input type="range" min="0.001" max="0.5" step="0.001" value="0.1" id="opt-lr" oninput="optHpUpdate()">
+        </div>
+        <div class="col" id="opt-beta1-wrap">
+          <label id="opt-beta1-label">β₁ (momentum) <span class="val-badge" id="opt-b1v">0.90</span></label>
+          <input type="range" min="0" max="0.99" step="0.01" value="0.9" id="opt-b1" oninput="optHpUpdate()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:10px;">At-a-glance comparison</div>
+    <table class="compare-table">
+      <tr><th>Optimizer</th><th>Pros</th><th>Cons</th><th>Best for</th></tr>
+      <tr><td><b>SGD</b></td><td>Simple, fast</td><td>Slow convergence, sensitive to lr</td><td>Well-tuned baselines</td></tr>
+      <tr><td><b>Momentum</b></td><td>Accelerates convergence</td><td>May overshoot</td><td>Convex problems</td></tr>
+      <tr><td><b>RMSProp</b></td><td>Handles non-stationary</td><td>Requires lr tuning</td><td>RNNs, noisy grads</td></tr>
+      <tr><td><b>Adam</b></td><td>Adaptive, fast start</td><td>Can overfit, memory x2</td><td>Most deep learning</td></tr>
+      <tr><td><b>AdaGrad</b></td><td>Auto-adjusts per param</td><td>lr decays to zero</td><td>Sparse features, NLP</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ========== ANIMATION LINKS ========== -->
+<div class="panel" id="panel-res">
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:12px;">Curated interactive visualizations</div>
+
+    <div class="section-label">Neural networks & forward/backprop</div>
+    <div class="link-row">
+      <a class="link-pill" href="https://playground.tensorflow.org" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> TensorFlow Playground</a>
+      <a class="link-pill" href="https://cs.stanford.edu/people/karpathy/convnetjs/" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> ConvNetJS by Karpathy</a>
+      <a class="link-pill" href="https://www.3blue1brown.com/topics/neural-networks" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> 3Blue1Brown — Neural Networks</a>
+    </div>
+
+    <div class="section-label" style="margin-top:1rem;">Backpropagation</div>
+    <div class="link-row">
+      <a class="link-pill" href="https://distill.pub/2017/momentum/" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> Distill — Momentum & Optimization</a>
+      <a class="link-pill" href="https://mattmazur.com/2015/03/17/a-step-by-step-backpropagation-example/" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> Step-by-step Backprop</a>
+      <a class="link-pill" href="https://www.youtube.com/watch?v=Ilg3gGewQ5U" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> 3B1B — Backpropagation (YouTube)</a>
+    </div>
+
+    <div class="section-label" style="margin-top:1rem;">Activation functions</div>
+    <div class="link-row">
+      <a class="link-pill" href="https://dashee87.github.io/deep%20learning/visualising-activation-functions-in-neural-networks/" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> Visualising Activations</a>
+      <a class="link-pill" href="https://ml-cheatsheet.readthedocs.io/en/latest/activation_functions.html" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> ML Cheatsheet — Activations</a>
+    </div>
+
+    <div class="section-label" style="margin-top:1rem;">Optimizers & gradient descent</div>
+    <div class="link-row">
+      <a class="link-pill" href="https://www.benfrederickson.com/numerical-optimization/" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> Numerical Optimization Viz</a>
+      <a class="link-pill" href="https://emiliendupont.github.io/2018/01/24/optimization-visualization/" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> Optimizer Paths on Loss Surface</a>
+      <a class="link-pill" href="https://distill.pub/2017/momentum/" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> Distill — Why Momentum Works</a>
+    </div>
+
+    <div class="section-label" style="margin-top:1rem;">Full ANN builders</div>
+    <div class="link-row">
+      <a class="link-pill" href="https://ml5js.org/" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> ml5.js — in-browser ANN</a>
+      <a class="link-pill" href="https://poloclub.github.io/cnn-explainer/" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> CNN Explainer</a>
+      <a class="link-pill" href="https://colah.github.io/posts/2015-08-Backprop/" target="_blank"><i class="ti ti-external-link" aria-hidden="true"></i> Colah — Backprop as Graphs</a>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:0;">
+    <div style="font-size:13px;font-weight:500;margin-bottom:8px;">Suggested teaching sequence</div>
+    <div class="step-row"><div class="step-num">1</div><div class="step-content"><div class="step-title">Start with the Forward propagation tab</div><div class="step-desc">Let students drag the sliders and see how changing weights shifts the output in real time.</div></div></div>
+    <div class="step-row"><div class="step-num">2</div><div class="step-content"><div class="step-title">Activation functions tab</div><div class="step-desc">Show each function's curve. Point out where the gradient vanishes (sigmoid/tanh tails) vs stays constant (ReLU).</div></div></div>
+    <div class="step-row"><div class="step-num">3</div><div class="step-content"><div class="step-title">Backpropagation tab</div><div class="step-desc">Slide ŷ away from y and watch the gradient grow. Connect this to "the network feels how wrong it was".</div></div></div>
+    <div class="step-row"><div class="step-num">4</div><div class="step-content"><div class="step-title">Optimizers tab</div><div class="step-desc">Run each optimizer on the loss landscape and compare how fast they converge. Increase lr to show instability.</div></div></div>
+    <div class="step-row"><div class="step-num">5</div><div class="step-content"><div class="step-title">TensorFlow Playground</div><div class="step-desc">Let students design their own small network on a classification problem and train it live in the browser.</div></div></div>
+  </div>
+</div>
+</div>
+
+<script>
+// ---- UTILITIES ----
+const $ = id => document.getElementById(id);
+const sigmoid = z => 1/(1+Math.exp(-z));
+const tanh_ = z => Math.tanh(z);
+const relu = z => Math.max(0,z);
+const leaky = z => z >= 0 ? z : 0.01*z;
+const elu = z => z >= 0 ? z : (Math.exp(z)-1);
+const acts = { sigmoid, tanh: tanh_, relu, leaky, elu, softmax: sigmoid };
+const actNames = { sigmoid:'Sigmoid', tanh:'Tanh', relu:'ReLU', leaky:'Leaky ReLU', elu:'ELU', softmax:'Softmax' };
+
+function sliderVal(id) { return parseFloat($(id).value); }
+function setText(id, val) { if($(id)) $(id).textContent = val; }
+
+// ---- FORWARD PROP ----
+function fpUpdate() {
+  const x1 = sliderVal('x1v'.replace('v',''))||0, x2=sliderVal('x2v'.replace('v',''))||0;
+  // Actually read from slider elements
+  const sliders = document.querySelectorAll('#panel-fp input[type=range]');
+  const [x1v,x2v,w1v,w2v,bv_] = Array.from(sliders).map(s=>parseFloat(s.value));
+  setText('x1v', x1v.toFixed(1)); setText('x2v', x2v.toFixed(1));
+  setText('w1v', w1v.toFixed(1)); setText('w2v', w2v.toFixed(1));
+  setText('bv', bv_.toFixed(2));
+  const z = w1v*x1v + w2v*x2v + bv_;
+  const act = $('fp-act').value;
+  const a = acts[act](z);
+  setText('fp-z', z.toFixed(4));
+  setText('fp-a', a.toFixed(4));
+  const fn = {sigmoid:'σ(z)',tanh:'tanh(z)',relu:'ReLU(z)'}[act]||'f(z)';
+  $('fp-math').innerHTML = `z = (${w1v.toFixed(2)})(${x1v.toFixed(1)}) + (${w2v.toFixed(2)})(${x2v.toFixed(1)}) + ${bv_.toFixed(2)} = <b>${z.toFixed(4)}</b> → ${fn} = <b>${a.toFixed(4)}</b>`;
+}
+
+// ---- BACKPROP ----
+function bpUpdate() {
+  const sliders = document.querySelectorAll('#panel-bp input[type=range]');
+  const [yhat, ytrue, lr] = Array.from(sliders).map(s=>parseFloat(s.value));
+  setText('yhatv', yhat.toFixed(2)); setText('ytruev', ytrue.toFixed(2)); setText('lrv', lr.toFixed(2));
+  const mse = 0.5*Math.pow(yhat-ytrue,2);
+  const grad = yhat-ytrue;
+  const dw = -lr*grad;
+  setText('bp-mse', mse.toFixed(4));
+  $('bp-grad').textContent = grad.toFixed(3);
+  $('bp-dw').textContent = (dw >= 0 ? '+' : '') + dw.toFixed(4);
+  $('bp-math').innerHTML = `L = ½(ŷ - y)² = ${mse.toFixed(4)} &nbsp;|&nbsp; ∂L/∂ŷ = (ŷ - y) = ${grad.toFixed(3)} &nbsp;|&nbsp; Δw = -η·∂L/∂w = ${(dw>=0?'+':'')+dw.toFixed(4)}`;
+}
+
+// ---- ACTIVATION FUNCTIONS ----
+let curFn = 'sigmoid';
+const fnInfo = {
+  sigmoid: { info: 'Outputs values between 0 and 1. Historically popular for binary classification output layers. Gradient vanishes for very large or small z (flat tails → slow learning in early layers).', props: ['Output: (0,1)', 'Smooth & differentiable', 'Vanishing gradient', 'Used: output (binary)'] },
+  tanh: { info: 'Zero-centered version of sigmoid. Outputs −1 to +1. Still suffers from vanishing gradients at the extremes but trains faster than sigmoid because outputs are centered.', props: ['Output: (-1,1)', 'Zero-centered', 'Vanishing gradient', 'Used: hidden layers'] },
+  relu: { info: 'The most widely used activation. Gradient is exactly 1 for positive inputs — no vanishing. Dead neurons: if z is always negative, the neuron outputs 0 forever and never updates.', props: ['Output: [0,∞)', 'No vanishing grad', 'Dead neurons possible', 'Used: most hidden layers'] },
+  leaky: { info: 'Fixes the dead neuron problem by allowing a small negative slope (0.01) for negative inputs. The slope α is a hyperparameter that can also be learned (Parametric ReLU).', props: ['Output: (-∞,∞)', 'No dead neurons', 'Small neg. gradient', 'Used: deep networks'] },
+  elu: { info: 'Exponential Linear Unit. Negative values decay smoothly to −α instead of 0. Pushes mean activation closer to 0, which can speed up learning. More expensive to compute than ReLU.', props: ['Output: (-α,∞)', 'Mean closer to 0', 'More compute', 'Used: deep networks'] },
+  softmax: { info: 'Turns a vector of raw scores (logits) into a probability distribution that sums to 1. Used exclusively in the output layer for multi-class classification.', props: ['Output: (0,1), sums to 1', 'Multi-class output', 'Needs full vector', 'Used: output (multi-class)'] }
+};
+
+function selectFn(name, el) {
+  curFn = name;
+  document.querySelectorAll('.fn-card').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  renderFnCanvas();
+  renderFnInfo();
+  fnSlider($('fn-canvas') ? document.querySelector('#panel-af input[type=range]').value : 0);
+}
+
+function renderFnCanvas() {
+  const c = $('fn-canvas');
+  if(!c) return;
+  const dpr = window.devicePixelRatio||1;
+  const W = c.offsetWidth||260, H = 120;
+  c.width = W*dpr; c.height = H*dpr;
+  c.style.width = W+'px'; c.style.height = H+'px';
+  const ctx = c.getContext('2d'); ctx.scale(dpr,dpr);
+  const dark = matchMedia('(prefers-color-scheme:dark)').matches;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = dark ? '#AFA9EC' : '#534AB7';
+  ctx.lineWidth = 2; ctx.beginPath();
+  for(let px=0;px<=W;px++){
+    const z = (px/W)*10-5;
+    const y = acts[curFn](z);
+    const py = H - (y+1.5)/3*H;
+    px===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+  // axes
+  ctx.strokeStyle = dark?'rgba(255,255,255,.15)':'rgba(0,0,0,.12)';
+  ctx.lineWidth=0.5;
+  ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,H*(1-0.5/3*3)); ctx.lineTo(W,H*(1-0.5/3*3)); ctx.stroke();
+}
+
+function renderFnInfo() {
+  const d = fnInfo[curFn];
+  $('fn-info').textContent = d.info;
+  $('fn-props').innerHTML = d.props.map(p=>`<span class="badge badge-purple">${p}</span>`).join('');
+}
+
+function fnSlider(v) {
+  setText('fn-zv', parseFloat(v).toFixed(1));
+  const z = parseFloat(v);
+  const res = acts[curFn](z);
+  $('fn-result').textContent = `f(${z.toFixed(1)}) = ${res.toFixed(4)}`;
+}
+
+// ---- OPTIMIZERS ----
+let curOpt = 'sgd';
+let optPath = [];
+const optInfo = {
+  sgd: { info: 'Pure gradient descent. Each step: w ← w − η·∇L. Simple but can oscillate in ravines and is sensitive to the learning rate choice.', update:'w ← w − η·∇L', props:['Simple','No memory','Noisy steps','Sensitive to lr'] },
+  momentum: { info: 'Adds a velocity term that accumulates gradients over time — like a ball rolling downhill gaining speed. Reduces oscillations and speeds up convergence in consistent gradient directions.', update:'v ← βv − η·∇L\nw ← w + v', props:['Faster convergence','Reduces oscillation','β typically 0.9','Can overshoot'] },
+  rmsprop: { info: 'Divides the learning rate by a running average of squared gradients. Parameters with large gradients get a smaller effective lr. Great for non-stationary objectives (RNNs).', update:'E[g²] ← βE[g²] + (1-β)g²\nw ← w − η·g/√(E[g²]+ε)', props:['Adaptive per param','Good for RNNs','Decouples lr','Robust to noise'] },
+  adam: { info: 'Combines Momentum (first moment) and RMSProp (second moment) with bias correction. The default choice for most deep learning tasks. Works well with little tuning.', update:'m ← β₁m + (1-β₁)g\nv ← β₂v + (1-β₂)g²\nw ← w − η·m̂/√(v̂)+ε', props:['Adaptive','Bias correction','Fast convergence','Most popular'] },
+  adagrad: { info: 'Accumulates the sum of all past squared gradients per parameter. Sparse parameters (rare features) get larger updates. Problem: the sum grows without bound, making lr decay to zero.', update:'G ← G + g²\nw ← w − η·g/√(G+ε)', props:['Good for sparse data','Auto lr decay','NLP tasks','lr → 0 over time'] }
+};
+
+function selectOpt(name, el) {
+  curOpt = name;
+  document.querySelectorAll('.opt-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  optPath=[];
+  const d = optInfo[name];
+  $('opt-info').textContent = d.info;
+  $('opt-update').textContent = d.update;
+  $('opt-props').innerHTML = d.props.map(p=>`<span class="badge badge-teal">${p}</span>`).join('');
+  renderOptCanvas();
+}
+
+function optHpUpdate() {
+  const lr = parseFloat($('opt-lr').value);
+  const b1 = parseFloat($('opt-b1').value);
+  setText('opt-lrv', lr.toFixed(3));
+  setText('opt-b1v', b1.toFixed(2));
+}
+
+// Simple 2D loss surface: f(x,y) = x^2 + 5y^2 (elongated bowl)
+const lossF = (x,y) => x*x + 5*y*y;
+const gradF = (x,y) => [2*x, 10*y];
+
+function runOpt() {
+  const lr = parseFloat($('opt-lr').value);
+  const b1 = parseFloat($('opt-b1').value);
+  let x=2.0, y=1.2, vx=0, vy=0, Ex2=0, Ey2=0, mx=0, my=0, mvx=0, mvy=0, t=0;
+  optPath = [[x,y]];
+  const steps = 80;
+  for(let i=0;i<steps;i++){
+    const [gx,gy] = gradF(x,y); t++;
+    if(curOpt==='sgd'){ x-=lr*gx; y-=lr*gy; }
+    else if(curOpt==='momentum'){ vx=b1*vx-lr*gx; vy=b1*vy-lr*gy; x+=vx; y+=vy; }
+    else if(curOpt==='rmsprop'){ const b=0.9,e=1e-8; Ex2=b*Ex2+(1-b)*gx*gx; Ey2=b*Ey2+(1-b)*gy*gy; x-=lr*gx/(Math.sqrt(Ex2)+e); y-=lr*gy/(Math.sqrt(Ey2)+e); }
+    else if(curOpt==='adam'){ const b2=0.999,e=1e-8; mx=b1*mx+(1-b1)*gx; my=b1*my+(1-b1)*gy; mvx=0.999*mvx+(1-0.999)*gx*gx; mvy=0.999*mvy+(1-0.999)*gy*gy; const mhx=mx/(1-Math.pow(b1,t)), mhy=my/(1-Math.pow(b1,t)), vhx=mvx/(1-Math.pow(b2,t)), vhy=mvy/(1-Math.pow(b2,t)); x-=lr*mhx/(Math.sqrt(vhx)+e); y-=lr*mhy/(Math.sqrt(vhy)+e); }
+    else if(curOpt==='adagrad'){ const e=1e-8; Ex2+=gx*gx; Ey2+=gy*gy; x-=lr*gx/(Math.sqrt(Ex2)+e); y-=lr*gy/(Math.sqrt(Ey2)+e); }
+    optPath.push([x,y]);
+    if(Math.abs(x)<0.005 && Math.abs(y)<0.005) break;
+  }
+  animateOpt(0);
+}
+
+let optAnimFrame=null;
+function animateOpt(i){
+  if(optAnimFrame) cancelAnimationFrame(optAnimFrame);
+  renderOptCanvas(i);
+  if(i < optPath.length-1) optAnimFrame = requestAnimationFrame(()=>animateOpt(i+1));
+}
+
+function renderOptCanvas(pathLen) {
+  const c = $('opt-canvas'); if(!c) return;
+  const dpr = window.devicePixelRatio||1;
+  const W = c.offsetWidth||260, H=160;
+  c.width=W*dpr; c.height=H*dpr;
+  c.style.width=W+'px'; c.style.height=H+'px';
+  const ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  const dark=matchMedia('(prefers-color-scheme:dark)').matches;
+  ctx.clearRect(0,0,W,H);
+  // Draw contours
+  const toScreen=(x,y)=>[(x+3)/6*W,(y+1.5)/3*H];
+  const levels=[0.2,0.5,1,2,4,7];
+  levels.forEach((l,li)=>{
+    ctx.strokeStyle=dark?`rgba(200,200,180,${0.08+li*0.04})`:`rgba(80,74,183,${0.06+li*0.05})`;
+    ctx.lineWidth=0.8; ctx.beginPath(); let first=true;
+    for(let ang=0;ang<=Math.PI*2+0.01;ang+=0.05){
+      const rx=Math.sqrt(l), ry=Math.sqrt(l/5);
+      const px=rx*Math.cos(ang), py=ry*Math.sin(ang);
+      const [sx,sy]=toScreen(px,py);
+      first?(ctx.moveTo(sx,sy),first=false):ctx.lineTo(sx,sy);
+    }
+    ctx.closePath(); ctx.stroke();
+  });
+  // minimum
+  const [mx,my]=toScreen(0,0);
+  ctx.fillStyle=dark?'#9FE1CB':'#1D9E75'; ctx.beginPath(); ctx.arc(mx,my,4,0,Math.PI*2); ctx.fill();
+  // path
+  if(pathLen===undefined) pathLen=optPath.length;
+  if(optPath.length>0){
+    ctx.strokeStyle=dark?'#FAC775':'#BA7517'; ctx.lineWidth=1.8; ctx.beginPath();
+    optPath.slice(0,pathLen+1).forEach(([x,y],i)=>{
+      const [sx,sy]=toScreen(x,y);
+      i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+    });
+    ctx.stroke();
+    if(pathLen>0){
+      const [cx,cy]=toScreen(...optPath[pathLen]);
+      ctx.fillStyle=dark?'#EF9F27':'#BA7517'; ctx.beginPath(); ctx.arc(cx,cy,4,0,Math.PI*2); ctx.fill();
+    }
+  }
+}
+
+// ---- TABS ----
+function switchTab(id) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  $('panel-'+id).classList.add('active');
+  event.target.classList.add('active');
+  if(id==='af'){setTimeout(()=>{renderFnCanvas();renderFnInfo();fnSlider(0);},50);}
+  if(id==='op'){setTimeout(()=>{renderOptCanvas();selectOpt('sgd',document.querySelector('.opt-card'));},50);}
+}
+
+// ---- INIT ----
+setTimeout(()=>{
+  fpUpdate(); bpUpdate();
+  renderFnCanvas(); renderFnInfo(); fnSlider(0);
+  renderOptCanvas();
+  selectOpt('sgd', document.querySelector('.opt-card'));
+  // patch fn slider
+  const afPanel=$('panel-af');
+  if(afPanel){
+    const sl=afPanel.querySelector('input[type=range]');
+    if(sl) sl.oninput=function(){fnSlider(this.value);};
+  }
+},100);
+</script>

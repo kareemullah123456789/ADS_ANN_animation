@@ -1,0 +1,319 @@
+
+<style>
+* { box-sizing: border-box; }
+.wrap { font-family: var(--font-sans); padding: 1rem 0; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+.stepper-dots { display: flex; gap: 8px; align-items: center; margin-bottom: 1.25rem; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); cursor: pointer; transition: all .2s; }
+.dot.active { background: #D85A30; border-color: #D85A30; transform: scale(1.3); }
+.dot.done { background: #1D9E75; border-color: #1D9E75; }
+.step-label { font-size: 12px; color: var(--color-text-secondary); margin-left: 4px; }
+.step-title { font-size: 16px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 6px; }
+.step-explain { font-size: 13px; color: var(--color-text-secondary); line-height: 1.65; margin-bottom: 14px; }
+.math-row { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px; font-family: var(--font-mono); font-size: 12px; color: var(--color-text-primary); margin-bottom: 10px; white-space: pre-line; line-height: 1.7; }
+.insight-box { border-left: 2px solid #D85A30; padding: 8px 12px; background: var(--color-background-secondary); border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0; font-size: 13px; color: var(--color-text-secondary); line-height: 1.5; margin-top: 10px; }
+.nav-row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.btn { padding: 7px 16px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--color-text-primary); transition: all .15s; }
+.btn:hover { background: var(--color-background-secondary); }
+.btn.primary { background: #D85A30; border-color: #D85A30; color: #fff; }
+.btn.primary:hover { background: #993C1D; }
+.btn:disabled { opacity: .4; cursor: default; }
+.controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.ctrl label { font-size: 12px; color: var(--color-text-secondary); display: flex; justify-content: space-between; margin-bottom: 3px; }
+.ctrl label span { font-weight: 500; color: var(--color-text-primary); }
+.metrics-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.metric { flex: 1; min-width: 90px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; }
+.metric-label { font-size: 11px; color: var(--color-text-secondary); }
+.metric-val { font-size: 18px; font-weight: 500; }
+canvas.bp-canvas { display: block; width: 100%; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); }
+.training-log { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; font-family: var(--font-mono); font-size: 12px; color: var(--color-text-secondary); max-height: 120px; overflow-y: auto; }
+.chain-diagram { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.chain-box { padding: 6px 10px; border-radius: var(--border-radius-md); font-size: 12px; font-weight: 500; text-align: center; }
+.chain-arrow { color: var(--color-text-tertiary); font-size: 14px; }
+</style>
+
+<div class="wrap">
+<h2 class="sr-only">Backpropagation interactive deep-dive — step through the chain rule with live loss visualization</h2>
+
+<div class="card">
+  <div style="font-size:14px;font-weight:500;margin-bottom:8px;">Backpropagation — how the network learns from mistakes</div>
+  <div class="stepper-dots" id="bp-dots"></div>
+  <div id="bp-step-content"></div>
+</div>
+
+<div class="card">
+  <div style="font-size:14px;font-weight:500;margin-bottom:12px;">Live training — watch loss decrease with each step</div>
+  <div class="controls-grid">
+    <div class="ctrl">
+      <label>Learning rate η <span id="lr-show">0.10</span></label>
+      <input type="range" min="0.001" max="0.8" step="0.001" value="0.1" oninput="setLR(this.value)">
+    </div>
+    <div class="ctrl">
+      <label>True label y <span id="y-show">1.0</span></label>
+      <input type="range" min="0" max="1" step="0.1" value="1.0" oninput="setY(this.value)">
+    </div>
+    <div class="ctrl">
+      <label>Initial weight w <span id="w-show">0.30</span></label>
+      <input type="range" min="-2" max="2" step="0.05" value="0.3" oninput="resetW(this.value)">
+    </div>
+  </div>
+  <div class="metrics-row" id="metrics-row"></div>
+  <canvas class="bp-canvas" id="loss-canvas" height="160"></canvas>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+    <button class="btn primary" onclick="stepTrain()">Step (1 update)</button>
+    <button class="btn" onclick="runTrain(20)">Run 20 steps</button>
+    <button class="btn" onclick="runTrain(100)">Run 100 steps</button>
+    <button class="btn" onclick="resetTraining()">Reset</button>
+  </div>
+  <div style="margin-top:12px;">
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:4px;">Training log</div>
+    <div class="training-log" id="train-log">Press "Step" to start training...</div>
+  </div>
+</div>
+</div>
+
+<script>
+let lr = 0.1, y_true = 1.0, w = 0.3, x = 0.8;
+let lossHistory = [];
+let wHistory = [];
+let stepCount = 0;
+let trainInterval = null;
+
+const sigmoid = z => 1/(1+Math.exp(-z));
+const dSigmoid = z => { const s=sigmoid(z); return s*(1-s); };
+
+function predict() { return sigmoid(w*x); }
+function loss() { const yh=predict(); return 0.5*Math.pow(yh-y_true,2); }
+function gradient() {
+  const yh=predict(), z=w*x;
+  return (yh-y_true)*dSigmoid(z)*x;
+}
+
+function setLR(v) { lr=parseFloat(v); document.getElementById('lr-show').textContent=parseFloat(v).toFixed(3); updateMetrics(); }
+function setY(v) { y_true=parseFloat(v); document.getElementById('y-show').textContent=parseFloat(v).toFixed(1); updateMetrics(); drawLossCanvas(); }
+function resetW(v) { w=parseFloat(v); document.getElementById('w-show').textContent=parseFloat(v).toFixed(2); resetTraining(); }
+
+function stepTrain() {
+  const g=gradient();
+  const lBefore=loss();
+  w -= lr*g;
+  stepCount++;
+  lossHistory.push(loss());
+  wHistory.push(w);
+  logStep(stepCount, lBefore, g, w);
+  updateMetrics(); drawLossCanvas();
+}
+
+function logStep(n, l, g, wNew) {
+  const log = document.getElementById('train-log');
+  const line = `Step ${n}: loss=${l.toFixed(5)}  grad=${g.toFixed(5)}  w→${wNew.toFixed(4)}\n`;
+  log.textContent += line;
+  log.scrollTop = log.scrollHeight;
+}
+
+function runTrain(n) {
+  if(trainInterval) clearInterval(trainInterval);
+  let done=0;
+  trainInterval = setInterval(()=>{
+    stepTrain(); done++;
+    if(done>=n){ clearInterval(trainInterval); trainInterval=null; }
+  },30);
+}
+
+function resetTraining() {
+  lossHistory=[]; wHistory=[]; stepCount=0;
+  document.getElementById('train-log').textContent='Press "Step" to start training...';
+  if(trainInterval){clearInterval(trainInterval);trainInterval=null;}
+  updateMetrics(); drawLossCanvas();
+}
+
+function updateMetrics() {
+  const yh=predict(), l=loss(), g=gradient();
+  document.getElementById('metrics-row').innerHTML = [
+    {label:'Current ŷ', val:yh.toFixed(4), color:'#534AB7'},
+    {label:'Loss', val:l.toFixed(5), color:'#E24B4A'},
+    {label:'Gradient', val:g.toFixed(5), color:'#D85A30'},
+    {label:'Weight w', val:w.toFixed(4), color:'#1D9E75'},
+    {label:'Steps taken', val:stepCount, color:'var(--color-text-secondary)'}
+  ].map(({label,val,color})=>`
+    <div class="metric">
+      <div class="metric-label">${label}</div>
+      <div class="metric-val" style="color:${color};">${val}</div>
+    </div>`).join('');
+}
+
+function drawLossCanvas() {
+  const c = document.getElementById('loss-canvas');
+  const dpr=window.devicePixelRatio||1;
+  const W=c.offsetWidth||640, H=160;
+  c.width=W*dpr; c.height=H*dpr;
+  c.style.width=W+'px'; c.style.height=H+'px';
+  const ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  const dark=matchMedia('(prefers-color-scheme:dark)').matches;
+  ctx.clearRect(0,0,W,H);
+
+  const pad = {l:40,r:20,t:16,b:30};
+  const fw=W-pad.l-pad.r, fh=H-pad.t-pad.b;
+
+  ctx.fillStyle=dark?'rgba(255,255,255,.04)':'rgba(0,0,0,.02)';
+  ctx.fillRect(pad.l,pad.t,fw,fh);
+
+  const allLoss = lossHistory.length>0 ? lossHistory : [loss()];
+  const maxL = Math.max(...allLoss, 0.5);
+  const numPts = Math.max(allLoss.length, 2);
+
+  ctx.strokeStyle=dark?'rgba(255,255,255,.08)':'rgba(0,0,0,.07)';
+  ctx.lineWidth=0.5;
+  [0,0.25,0.5,0.75,1].forEach(t=>{
+    const y=pad.t+fh*(1-t);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+fw,y); ctx.stroke();
+    ctx.fillStyle=dark?'rgba(255,255,255,.35)':'rgba(0,0,0,.35)';
+    ctx.font=`10px var(--font-sans)`; ctx.textAlign='right'; ctx.textBaseline='middle';
+    ctx.fillText((maxL*t).toFixed(3), pad.l-4, y);
+  });
+
+  if(lossHistory.length>1) {
+    ctx.strokeStyle='#E24B4A'; ctx.lineWidth=1.5;
+    ctx.beginPath();
+    lossHistory.forEach((l,i)=>{
+      const x=pad.l+(i/(lossHistory.length-1))*fw;
+      const y=pad.t+fh*(1-l/maxL);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    const lastX=pad.l+fw, lastY=pad.t+fh*(1-lossHistory[lossHistory.length-1]/maxL);
+    ctx.fillStyle='#E24B4A'; ctx.beginPath(); ctx.arc(lastX,lastY,4,0,Math.PI*2); ctx.fill();
+  } else {
+    ctx.fillStyle=dark?'rgba(255,255,255,.3)':'rgba(0,0,0,.3)';
+    ctx.font=`12px var(--font-sans)`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('Step through training to see the loss curve', pad.l+fw/2, pad.t+fh/2);
+  }
+
+  ctx.fillStyle=dark?'rgba(255,255,255,.4)':'rgba(0,0,0,.4)';
+  ctx.font=`11px var(--font-sans)`; ctx.textAlign='center'; ctx.textBaseline='bottom';
+  ctx.fillText('Training steps', pad.l+fw/2, H-2);
+}
+
+const bpSteps = [
+  {
+    title: '1 — Make a prediction (forward pass)',
+    explain: 'Before we can learn, the network must first make a prediction. We feed the input x through the network and get output ŷ. At the start, the weights are random, so ŷ will likely be wrong. That\'s expected — learning hasn\'t happened yet.',
+    math: 'x = 0.8,  w = 0.30  (random initial weight)\nz = w · x = 0.30 × 0.8 = 0.24\nŷ = σ(z) = σ(0.24) = 0.560\nTrue label y = 1.0   (we want ŷ → 1.0)',
+    insight: 'The forward pass is always done first. Backpropagation is just the reverse of this journey — it reuses all the values computed during the forward pass.',
+    chain: [
+      {text:'Input x', bg:'#E6F1FB', color:'#0C447C'},
+      {arrow:true},
+      {text:'z = wx + b', bg:'#EEEDFE', color:'#3C3489'},
+      {arrow:true},
+      {text:'ŷ = σ(z)', bg:'#E1F5EE', color:'#085041'},
+      {arrow:true},
+      {text:'Loss L', bg:'#FAECE7', color:'#712B13'}
+    ]
+  },
+  {
+    title: '2 — Compute the loss',
+    explain: 'The loss function measures how wrong the prediction is. MSE (Mean Squared Error) is ½(ŷ − y)². The ½ is a convenience — it cancels with the exponent 2 when differentiating, giving a cleaner gradient. A loss of 0 means perfect prediction. Higher loss = more wrong.',
+    math: 'L = ½(ŷ − y)²\n  = ½(0.560 − 1.0)²\n  = ½(−0.440)²\n  = ½ × 0.1936\n  = 0.0968',
+    insight: 'The loss is a single number that summarizes "how wrong" the entire network is. Our goal is to minimize this number by adjusting every weight and bias in the network.',
+    chain: [
+      {text:'ŷ = 0.560', bg:'#E1F5EE', color:'#085041'},
+      {arrow:true},
+      {text:'L = ½(ŷ−y)²', bg:'#FCEBEB', color:'#791F1F'},
+      {arrow:true},
+      {text:'L = 0.0968', bg:'#F7C1C1', color:'#501313'}
+    ]
+  },
+  {
+    title: '3 — ∂L/∂ŷ — how does loss change with prediction?',
+    explain: 'The chain rule lets us ask: if ŷ increases by a tiny amount, how much does the loss increase? This is the derivative ∂L/∂ŷ. It\'s the slope of the loss w.r.t. the output. Negative means increasing ŷ would reduce the loss (good — we want ŷ to go up toward y=1).',
+    math: 'L = ½(ŷ − y)²\n∂L/∂ŷ = (ŷ − y)\n       = 0.560 − 1.0\n       = −0.440\n\nNegative → increasing ŷ reduces loss ✓',
+    insight: '"Derivative" just means slope. ∂L/∂ŷ = −0.44 means: for every unit increase in ŷ, the loss goes down by 0.44. This gradient tells us which direction to push ŷ.',
+    chain: [
+      {text:'L = ½(ŷ−y)²', bg:'#FCEBEB', color:'#791F1F'},
+      {arrow:true},
+      {text:'∂L/∂ŷ = ŷ−y', bg:'#FAEEDA', color:'#633806'},
+      {arrow:true},
+      {text:'= −0.440', bg:'#FAC775', color:'#412402'}
+    ]
+  },
+  {
+    title: '4 — ∂ŷ/∂z — chain through the activation',
+    explain: 'We used sigmoid as the activation. Its derivative is σ(z)·(1−σ(z)). We multiply the upstream gradient (∂L/∂ŷ) by this local gradient (∂ŷ/∂z). This is the chain rule: "how does the loss change with z" = "how loss changes with ŷ" × "how ŷ changes with z".',
+    math: 'ŷ = σ(z),   z = 0.24\n∂ŷ/∂z = σ(z)(1 − σ(z))\n      = 0.560 × 0.440\n      = 0.2464\n\n∂L/∂z = ∂L/∂ŷ × ∂ŷ/∂z\n       = (−0.440) × 0.2464\n       = −0.1084',
+    insight: 'This is why sigmoid causes vanishing gradients! σ(z)·(1−σ(z)) is at most 0.25 (when z=0). Deep networks multiply many small numbers together, shrinking gradients to near-zero before they reach early layers.',
+    chain: [
+      {text:'∂L/∂ŷ = −0.44', bg:'#FAEEDA', color:'#633806'},
+      {arrow:true},
+      {text:'× ∂ŷ/∂z = 0.246', bg:'#EEEDFE', color:'#3C3489'},
+      {arrow:true},
+      {text:'∂L/∂z = −0.108', bg:'#AFA9EC', color:'#26215C'}
+    ]
+  },
+  {
+    title: '5 — ∂L/∂w — gradient w.r.t. the weight',
+    explain: 'Now we know how the loss changes with z. How does z change with w? Since z = w·x, the answer is simply x. So the full gradient flowing to w is ∂L/∂z × x. The larger the input x, the more that weight influenced the output — so it gets a proportionally larger gradient.',
+    math: 'z = w · x\n∂z/∂w = x = 0.8\n\n∂L/∂w = ∂L/∂z × ∂z/∂w\n       = (−0.1084) × 0.8\n       = −0.0867',
+    insight: 'Notice: if an input x is near 0, the weight w barely gets updated even if the loss is large. This is why dead neurons (always outputting 0 in ReLU) never learn — they never send gradient signal backward.',
+    chain: [
+      {text:'∂L/∂z = −0.108', bg:'#EEEDFE', color:'#3C3489'},
+      {arrow:true},
+      {text:'× x = 0.8', bg:'#E6F1FB', color:'#0C447C'},
+      {arrow:true},
+      {text:'∂L/∂w = −0.087', bg:'#85B7EB', color:'#042C53'}
+    ]
+  },
+  {
+    title: '6 — Update the weight',
+    explain: 'We have the gradient ∂L/∂w — the direction of steepest loss increase. We step in the OPPOSITE direction (subtract), scaled by the learning rate η. A small η = tiny cautious steps. A large η = big jumps that might overshoot the minimum. This is gradient descent.',
+    math: 'w_new = w_old − η · ∂L/∂w\n      = 0.30 − (0.10)(−0.0867)\n      = 0.30 + 0.00867\n      = 0.3087\n\n→ New prediction:  ŷ = σ(0.3087 × 0.8)\n                     = σ(0.2470) = 0.5614\n→ Loss improved: 0.0968 → 0.0952 ✓',
+    insight: 'One step barely moves the weight. But repeat this thousands of times across thousands of examples, and the weights converge to values that minimize the loss. That\'s training.',
+    chain: [
+      {text:'w = 0.300', bg:'#E1F5EE', color:'#085041'},
+      {arrow:true},
+      {text:'− η·∂L/∂w', bg:'#9FE1CB', color:'#04342C'},
+      {arrow:true},
+      {text:'w = 0.309', bg:'#1D9E75', color:'#fff'}
+    ]
+  }
+];
+
+let bpStep = 0;
+
+function renderBpDots() {
+  document.getElementById('bp-dots').innerHTML =
+    bpSteps.map((s,i)=>`<div class="dot ${i===bpStep?'active':i<bpStep?'done':''}" onclick="goBpStep(${i})" title="${s.title}"></div>`).join('') +
+    `<span class="step-label">${bpStep+1} of ${bpSteps.length}</span>`;
+}
+
+function renderBpStep() {
+  const s = bpSteps[bpStep];
+  const chainHtml = s.chain.map(item =>
+    item.arrow
+      ? `<span class="chain-arrow">→</span>`
+      : `<span class="chain-box" style="background:${item.bg};color:${item.color};">${item.text}</span>`
+  ).join('');
+  document.getElementById('bp-step-content').innerHTML = `
+    <div class="step-title">${s.title}</div>
+    <div class="step-explain">${s.explain}</div>
+    <div class="chain-diagram">${chainHtml}</div>
+    <div class="math-row">${s.math}</div>
+    <div class="insight-box">${s.insight}</div>
+    <div class="nav-row">
+      <button class="btn" onclick="goBpStep(bpStep-1)" ${bpStep===0?'disabled':''}>← Previous</button>
+      <button class="btn primary" onclick="goBpStep(bpStep+1)" ${bpStep===bpSteps.length-1?'disabled':''}>Next →</button>
+      ${bpStep===bpSteps.length-1?`<button class="btn" onclick="goBpStep(0)" style="margin-left:auto;">Start over</button>`:''}
+    </div>`;
+  renderBpDots();
+}
+
+function goBpStep(i) {
+  if(i<0||i>=bpSteps.length) return;
+  bpStep=i; renderBpStep();
+}
+
+renderBpDots();
+renderBpStep();
+setTimeout(()=>{ updateMetrics(); drawLossCanvas(); }, 80);
+window.addEventListener('resize', drawLossCanvas);
+</script>
